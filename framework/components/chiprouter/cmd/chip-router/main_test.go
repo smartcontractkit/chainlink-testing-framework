@@ -5,12 +5,14 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"sync"
 	"testing"
 
 	cepb "github.com/cloudevents/sdk-go/binding/format/protobuf/v2/pb"
 	chippb "github.com/smartcontractkit/chainlink-common/pkg/chipingress/pb"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
 )
 
@@ -41,6 +43,45 @@ func (s *stubPublishClient) PublishBatch(context.Context, *chippb.CloudEventBatc
 		return s.response, nil
 	}
 	return &chippb.PublishResponse{}, nil
+}
+
+func (s *stubPublishClient) PublishBatchNoAck(ctx context.Context, b *chippb.CloudEventBatch, _ ...grpc.CallOption) (*chippb.PublishResponse, error) {
+	return s.PublishBatch(ctx, b)
+}
+
+// recordingPublishClient wraps stubPublishClient and records how the router
+// called it: which RPC, the batch, and the outgoing metadata it saw. Safe for
+// the router's concurrent forwards.
+type recordingPublishClient struct {
+	stubPublishClient
+	mu       sync.Mutex
+	calls    []string
+	batches  []*chippb.CloudEventBatch
+	outgoing metadata.MD
+}
+
+func (c *recordingPublishClient) record(ctx context.Context, method string, b *chippb.CloudEventBatch) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.calls = append(c.calls, method)
+	c.batches = append(c.batches, b)
+	md, _ := metadata.FromOutgoingContext(ctx)
+	c.outgoing = md
+}
+
+func (c *recordingPublishClient) Publish(ctx context.Context, e *cepb.CloudEvent, _ ...grpc.CallOption) (*chippb.PublishResponse, error) {
+	c.record(ctx, "Publish", nil)
+	return c.stubPublishClient.Publish(ctx, e)
+}
+
+func (c *recordingPublishClient) PublishBatch(ctx context.Context, b *chippb.CloudEventBatch, _ ...grpc.CallOption) (*chippb.PublishResponse, error) {
+	c.record(ctx, "PublishBatch", b)
+	return c.stubPublishClient.PublishBatch(ctx, b)
+}
+
+func (c *recordingPublishClient) PublishBatchNoAck(ctx context.Context, b *chippb.CloudEventBatch, _ ...grpc.CallOption) (*chippb.PublishResponse, error) {
+	c.record(ctx, "PublishBatchNoAck", b)
+	return c.stubPublishClient.PublishBatchNoAck(ctx, b)
 }
 
 func ptr(b bool) *bool { return &b }
@@ -554,4 +595,147 @@ func TestPublishAllForwardsFailedMessageNamesEachSubscriber(t *testing.T) {
 		"no subscriber accepted the event (1 registered)",
 		`subscriber "sink-1" (sink:50051) Publish RPC failed: connection refused`,
 	)
+}
+
+func TestPublishBatchNoAckPopulatesPerEventResults(t *testing.T) {
+	rec := &recordingPublishClient{}
+	r := &router{subscribers: map[string]*subscriber{
+		"sink": {id: "sink", client: rec},
+	}}
+
+	resp, err := r.PublishBatchNoAck(t.Context(), batchOf("e1", "e2", "e3"))
+	if err != nil {
+		t.Fatalf("PublishBatchNoAck: %v", err)
+	}
+	if len(resp.Results) != 3 {
+		t.Fatalf("want 3 results, got %d", len(resp.Results))
+	}
+	for i, want := range []string{"e1", "e2", "e3"} {
+		if resp.Results[i].EventId != want {
+			t.Errorf("results[%d].EventId = %q, want %q", i, resp.Results[i].EventId, want)
+		}
+		if resp.Results[i].Error != nil {
+			t.Errorf("results[%d].Error = %v, want nil", i, resp.Results[i].Error)
+		}
+	}
+	// The no-ack RPC must be the one used for forwarding, not PublishBatch.
+	if len(rec.calls) != 1 || rec.calls[0] != "PublishBatchNoAck" {
+		t.Errorf("forwarding calls = %v, want [PublishBatchNoAck]", rec.calls)
+	}
+}
+
+func TestPublishBatchNoAckEmptyBatchSucceedsWithoutSubscribers(t *testing.T) {
+	r := &router{subscribers: map[string]*subscriber{}}
+
+	resp, err := r.PublishBatchNoAck(t.Context(), batchOf())
+	if err != nil {
+		t.Fatalf("PublishBatchNoAck: %v", err)
+	}
+	if len(resp.Results) != 0 {
+		t.Errorf("want 0 results, got %d", len(resp.Results))
+	}
+}
+
+func TestPublishBatchNoAckNoSubscribersFailsWithInternal(t *testing.T) {
+	r := &router{subscribers: map[string]*subscriber{}}
+
+	_, err := r.PublishBatchNoAck(t.Context(), batchOf("e1"))
+	requireCode(t, err, codes.Internal)
+}
+
+func TestPublishBatchNoAckAggregatesDownstreamRejections(t *testing.T) {
+	// No-ack shares PublishBatch's partial-delivery contract: a per-event
+	// rejection is passed through, not acknowledged as a success.
+	r := &router{subscribers: map[string]*subscriber{
+		"sink": {id: "sink", client: &stubPublishClient{response: &chippb.PublishResponse{
+			Results: []*chippb.PublishResult{
+				{EventId: "e1"},
+				rejected("e2", "invalid event"),
+			},
+		}}},
+	}}
+
+	resp, err := r.PublishBatchNoAck(t.Context(), batchOf("e1", "e2"))
+	if err != nil {
+		t.Fatalf("PublishBatchNoAck: %v", err)
+	}
+	if len(resp.Results) != 2 {
+		t.Fatalf("want 2 results, got %d", len(resp.Results))
+	}
+	if resp.Results[0].Error != nil {
+		t.Errorf("results[0].Error = %v, want nil (accepted)", resp.Results[0].Error)
+	}
+	if resp.Results[1].Error == nil {
+		t.Error("results[1].Error = nil, want the downstream rejection passed through")
+	}
+}
+
+// incomingDomainContext carries the headers Beholder domain emitters send,
+// plus an authorization header that must NOT be forwarded.
+func incomingDomainContext(t *testing.T) context.Context {
+	t.Helper()
+	return metadata.NewIncomingContext(t.Context(), metadata.Pairs(
+		"chainlink-domain", "ccip",
+		"x-include-nop-info", "pubkey-1",
+		"authorization", "secret",
+	))
+}
+
+func requireDomainMetadataForwarded(t *testing.T, md metadata.MD) {
+	t.Helper()
+	if got := md.Get("chainlink-domain"); len(got) != 1 || got[0] != "ccip" {
+		t.Errorf("chainlink-domain = %v, want [ccip] — gRPC does not propagate incoming metadata automatically, so the router must copy it", got)
+	}
+	if got := md.Get("x-include-nop-info"); len(got) != 1 || got[0] != "pubkey-1" {
+		t.Errorf("x-include-nop-info = %v, want [pubkey-1]", got)
+	}
+	if got := md.Get("authorization"); len(got) != 0 {
+		t.Errorf("authorization = %v, want it left behind at the router", got)
+	}
+}
+
+func TestPublishBatchNoAckForwardsDomainMetadata(t *testing.T) {
+	rec := &recordingPublishClient{}
+	r := &router{subscribers: map[string]*subscriber{
+		"sink": {id: "sink", client: rec},
+	}}
+
+	resp, err := r.PublishBatchNoAck(incomingDomainContext(t), batchOf("e1", "e2"))
+	if err != nil {
+		t.Fatalf("PublishBatchNoAck: %v", err)
+	}
+	if len(resp.Results) != 2 {
+		t.Fatalf("want 2 results, got %d", len(resp.Results))
+	}
+	if len(rec.batches) != 1 || len(rec.batches[0].GetEvents()) != 2 {
+		t.Fatalf("batch not forwarded intact: %+v", rec.batches)
+	}
+	requireDomainMetadataForwarded(t, rec.outgoing)
+}
+
+func TestPublishBatchForwardsDomainMetadata(t *testing.T) {
+	rec := &recordingPublishClient{}
+	r := &router{subscribers: map[string]*subscriber{
+		"sink": {id: "sink", client: rec},
+	}}
+
+	if _, err := r.PublishBatch(incomingDomainContext(t), batchOf("e1")); err != nil {
+		t.Fatalf("PublishBatch: %v", err)
+	}
+	if len(rec.calls) != 1 || rec.calls[0] != "PublishBatch" {
+		t.Errorf("forwarding calls = %v, want [PublishBatch]", rec.calls)
+	}
+	requireDomainMetadataForwarded(t, rec.outgoing)
+}
+
+func TestPublishForwardsDomainMetadata(t *testing.T) {
+	rec := &recordingPublishClient{}
+	r := &router{subscribers: map[string]*subscriber{
+		"sink": {id: "sink", client: rec},
+	}}
+
+	if _, err := r.Publish(incomingDomainContext(t), eventOf("e1")); err != nil {
+		t.Fatalf("Publish: %v", err)
+	}
+	requireDomainMetadataForwarded(t, rec.outgoing)
 }
