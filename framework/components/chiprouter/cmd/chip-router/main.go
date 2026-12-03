@@ -24,6 +24,7 @@ import (
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/credentials/insecure"
+	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
 )
 
@@ -56,6 +57,33 @@ const (
 type publishClient interface {
 	Publish(context.Context, *cepb.CloudEvent, ...grpc.CallOption) (*chippb.PublishResponse, error)
 	PublishBatch(context.Context, *chippb.CloudEventBatch, ...grpc.CallOption) (*chippb.PublishResponse, error)
+	PublishBatchNoAck(context.Context, *chippb.CloudEventBatch, ...grpc.CallOption) (*chippb.PublishResponse, error)
+}
+
+// forwardedMetadataKeys are the incoming gRPC metadata keys copied to forwarded
+// calls: the domain-routing header (beholder.DomainHeaderKey) and the NOP-info
+// request. gRPC does not propagate incoming metadata to outgoing RPCs, so
+// without this the router would silently strip them and subscribers could not
+// tell which domain a batch belongs to.
+var forwardedMetadataKeys = []string{"chainlink-domain", "x-include-nop-info"}
+
+// forwardMetadata returns ctx with the forwardedMetadataKeys from its incoming
+// metadata moved into outgoing metadata, for the router's subscriber calls.
+func forwardMetadata(ctx context.Context) context.Context {
+	md, ok := metadata.FromIncomingContext(ctx)
+	if !ok {
+		return ctx
+	}
+	out := metadata.MD{}
+	for _, key := range forwardedMetadataKeys {
+		if vals := md.Get(key); len(vals) > 0 {
+			out.Set(key, vals...)
+		}
+	}
+	if len(out) == 0 {
+		return ctx
+	}
+	return metadata.NewOutgoingContext(ctx, out)
 }
 
 type subscriber struct {
@@ -261,7 +289,7 @@ func (r *router) Publish(ctx context.Context, event *cepb.CloudEvent) (*chippb.P
 	for _, sub := range snapshot {
 		group.Go(func() error {
 			logger.Debug().Msgf("chip router forwarding event to subscriber id=%s name=%s endpoint=%s", sub.id, sub.name, sub.endpoint)
-			forwardCtx, cancel := context.WithTimeout(ctx, forwardTimeout)
+			forwardCtx, cancel := context.WithTimeout(forwardMetadata(ctx), forwardTimeout)
 			defer cancel()
 			resp, err := sub.client.Publish(forwardCtx, event)
 			if err != nil {
@@ -296,6 +324,25 @@ func (r *router) Publish(ctx context.Context, event *cepb.CloudEvent) (*chippb.P
 }
 
 func (r *router) PublishBatch(ctx context.Context, batch *chippb.CloudEventBatch) (*chippb.PublishResponse, error) {
+	return r.forwardBatch(ctx, batch, "PublishBatch", func(sub *subscriber, ctx context.Context, b *chippb.CloudEventBatch) (*chippb.PublishResponse, error) {
+		return sub.client.PublishBatch(ctx, b)
+	})
+}
+
+// PublishBatchNoAck mirrors PublishBatch's validation, partial-delivery and
+// positional-results contract, but forwards with the no-ack RPC: a success
+// means the batch was accepted for forwarding, not that a subscriber
+// persisted it.
+func (r *router) PublishBatchNoAck(ctx context.Context, batch *chippb.CloudEventBatch) (*chippb.PublishResponse, error) {
+	return r.forwardBatch(ctx, batch, "PublishBatchNoAck", func(sub *subscriber, ctx context.Context, b *chippb.CloudEventBatch) (*chippb.PublishResponse, error) {
+		return sub.client.PublishBatchNoAck(ctx, b)
+	})
+}
+
+// forwardBatch fans a batch out to every subscriber via forward (PublishBatch
+// or PublishBatchNoAck on the subscriber's client) and merges the responses
+// into the write-service's per-event contract. method names the RPC in errors.
+func (r *router) forwardBatch(ctx context.Context, batch *chippb.CloudEventBatch, method string, forward func(sub *subscriber, ctx context.Context, b *chippb.CloudEventBatch) (*chippb.PublishResponse, error)) (*chippb.PublishResponse, error) {
 	// Matches the write-service: an empty batch is a no-op success and never
 	// reaches the subscribers.
 	if len(batch.GetEvents()) == 0 {
@@ -325,14 +372,14 @@ func (r *router) PublishBatch(ctx context.Context, batch *chippb.CloudEventBatch
 	for _, sub := range snapshot {
 		group.Go(func() error {
 			logger.Debug().Msgf("chip router forwarding batch to subscriber id=%s name=%s endpoint=%s", sub.id, sub.name, sub.endpoint)
-			forwardCtx, cancel := context.WithTimeout(ctx, forwardTimeout)
+			forwardCtx, cancel := context.WithTimeout(forwardMetadata(ctx), forwardTimeout)
 			defer cancel()
-			resp, err := sub.client.PublishBatch(forwardCtx, batch)
+			resp, err := forward(sub, forwardCtx, batch)
 			if err != nil {
 				logger.Error().Msgf("chip router failed to forward batch to subscriber id=%s name=%s endpoint=%s err=%v", sub.id, sub.name, sub.endpoint, err)
 				mu.Lock()
 				defer mu.Unlock()
-				failures = append(failures, forwardFailure{subscriber: sub.label(), reason: rpcFailureReason("PublishBatch", err)})
+				failures = append(failures, forwardFailure{subscriber: sub.label(), reason: rpcFailureReason(method, err)})
 				return nil
 			}
 			results := resp.GetResults()
