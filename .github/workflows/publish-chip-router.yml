@@ -43,6 +43,7 @@ jobs:
       git-sha: ${{ github.sha }}
       github-event-name: ${{ github.event_name }}
       github-ref-name: ${{ github.ref_name }}
+      github-workflow-repository: ${{ github.repository }}
     secrets:
       AWS_ACCOUNT_ID: ${{ secrets.QA_AWS_ACCOUNT_NUMBER }}
       AWS_ROLE_PUBLISH_ARN: ${{ secrets.QA_AWS_ROLE_TO_ASSUME }}
