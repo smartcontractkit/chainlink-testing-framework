@@ -1,8 +1,10 @@
 name: Publish chip-router image
 
 # Manual escape hatch for publishing the chip-router Docker image to QA ECR.
-# Pushing to INFOPLAT-19715-chip-router-image-publish runs a build-only dry run.
-# After merging to main, use Run workflow with docker_push=true to publish.
+# Temporary pre-merge escape hatch: pushing to the branch publishes v1.0.6 only
+# when the commit message contains [publish-chip-router]; other pushes dry-run.
+# Remove that branch-publish exception after publishing. After merging to main,
+# use Run workflow with docker_push=true to publish.
 # The AWS role is assumed by GitHub Actions via OIDC, not by the person running it.
 on:
   push:
@@ -35,11 +37,9 @@ jobs:
       aws-region-ecr: us-west-2
       dockerfile: framework/components/chiprouter/Dockerfile
       docker-build-context: framework/components/chiprouter
-      docker-image-tag-override: ${{ inputs.image_tag }}
-      docker-push: ${{ inputs.docker_push || 'false' }}
-      # The reusable workflow's default arm64 build needs a private ARM runner;
-      # the chip-router image only needs amd64 for the CRE test environments.
-      build-arm64-image: "false"
+      docker-image-tag-override: ${{ inputs.image_tag || 'v1.0.6' }}
+      # Temporary: require an explicit marker for branch pushes to publish.
+      docker-push: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[publish-chip-router]') && 'true' || inputs.docker_push || 'false' }}
       git-sha: ${{ github.sha }}
       github-event-name: ${{ github.event_name }}
       github-ref-name: ${{ github.ref_name }}
