@@ -27,7 +27,7 @@ const (
 
 func defaultAnvil(in *Input) {
 	if in.Image == "" {
-		in.Image = "ghcr.io/foundry-rs/foundry:stable"
+		in.Image = "ghcr.io/foundry-rs/foundry:latest"
 	}
 	if in.ChainID == "" {
 		in.ChainID = "1337"

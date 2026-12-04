@@ -42,7 +42,7 @@ const (
 type Input struct {
 	// Common EVM fields
 	Type          string `toml:"type" validate:"required,oneof=anvil geth besu solana aptos tron sui ton canton stellar" envconfig:"net_type" comment:"Type can be one of: anvil geth besu solana aptos tron sui ton canton stellar, this struct describes common configuration we are using across all blockchains"`
-	Image         string `toml:"image" comment:"Blockchain node image in format: $registry:$image, ex.: ghcr.io/foundry-rs/foundry:stable"`
+	Image         string `toml:"image" comment:"Blockchain node image in format: $registry:$image, ex.: ghcr.io/foundry-rs/foundry:latest"`
 	PullImage     bool   `toml:"pull_image" comment:"Whether to pull image or not when creating Docker container"`
 	Port          string `toml:"port" comment:"The port Docker container will expose"`
 	ContainerName string `toml:"container_name" comment:"Docker container name"`
