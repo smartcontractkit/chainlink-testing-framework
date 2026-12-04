@@ -1025,7 +1025,7 @@ instances = 1
 [[blockchains]]
   chain_id = "1337"
   docker_cmd_params = ["-b", "1", "--mixed-mining", "--slots-in-an-epoch", "1"]
-  image = "ghcr.io/foundry-rs/foundry:stable"
+  image = "ghcr.io/foundry-rs/foundry:latest"
   port = "8545"
   type = "anvil"
 
