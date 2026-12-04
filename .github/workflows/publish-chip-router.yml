@@ -1,0 +1,48 @@
+name: Publish chip-router image
+
+# Manual escape hatch for publishing the chip-router Docker image to QA ECR.
+# Pushing to INFOPLAT-19715-chip-router-image-publish runs a build-only dry run.
+# After merging to main, use Run workflow with docker_push=true to publish.
+# The AWS role is assumed by GitHub Actions via OIDC, not by the person running it.
+on:
+  push:
+    branches:
+      - INFOPLAT-19715-chip-router-image-publish
+  workflow_dispatch:
+    inputs:
+      image_tag:
+        description: 'Docker image tag to publish (e.g. v1.0.6)'
+        required: true
+        default: v1.0.6
+        type: string
+      docker_push:
+        description: 'Push the image to ECR (false = build-only dry run)'
+        required: true
+        default: "false"
+        type: choice
+        options: ["false", "true"]
+
+permissions:
+  contents: read
+  id-token: write # needed to assume the AWS ECR publish role via OIDC
+
+jobs:
+  publish:
+    uses: smartcontractkit/.github/.github/workflows/reusable-docker-build-publish.yml@6c4753bbcf2948e195e5ea4957e3554eed3b1b04
+    with:
+      environment: integration
+      aws-ecr-name: local-cre-chip-router
+      aws-region-ecr: us-west-2
+      dockerfile: framework/components/chiprouter/Dockerfile
+      docker-build-context: framework/components/chiprouter
+      docker-image-tag-override: ${{ inputs.image_tag }}
+      docker-push: ${{ inputs.docker_push || 'false' }}
+      # The reusable workflow's default arm64 build needs a private ARM runner;
+      # the chip-router image only needs amd64 for the CRE test environments.
+      build-arm64-image: "false"
+      git-sha: ${{ github.sha }}
+      github-event-name: ${{ github.event_name }}
+      github-ref-name: ${{ github.ref_name }}
+    secrets:
+      AWS_ACCOUNT_ID: ${{ secrets.QA_AWS_ACCOUNT_NUMBER }}
+      AWS_ROLE_PUBLISH_ARN: ${{ secrets.QA_AWS_ROLE_TO_ASSUME }}
