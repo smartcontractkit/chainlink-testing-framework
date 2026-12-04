@@ -627,7 +627,7 @@ ctf gen load -w -n ChaosGen default
 <pre><code class="language-toml">[[blockchains]]
   # Type can be one of: anvil geth besu solana aptos tron sui ton canton stellar, this struct describes common configuration we are using across all blockchains
   type = ''
-  # Blockchain node image in format: $registry:$image, ex.: ghcr.io/foundry-rs/foundry:stable
+  # Blockchain node image in format: $registry:$image, ex.: ghcr.io/foundry-rs/foundry:latest
   image = ''
   # Whether to pull image or not when creating Docker container
   pull_image = false
@@ -5375,7 +5375,7 @@ ctf obs r -vm
   # Anvil command line params, ex.: docker_cmd_params = ['--block-time=1', '...']
   docker_cmd_params = []
   # Docker image and tag
-  image = "ghcr.io/foundry-rs/foundry:stable"
+  image = "ghcr.io/foundry-rs/foundry:latest"
   # External port to expose (HTTP API)
   port = "8545"
   # External port to expose (WS API)
@@ -13779,7 +13779,7 @@ go run ./tools/breakingchanges/cmd/main.go --ignore tools,wasp,havoc,seth # to i
 <p>This documentation was generated from:</p>
 <ul>
 <li>Branch <code>main</code></li>
-<li>Commit: <code>9f05a8b5</code></li>
+<li>Commit: <code>f55d1d0f</code></li>
 </ul>
 
                     </main>
