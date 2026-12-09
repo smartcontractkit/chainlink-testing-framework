@@ -1,0 +1,19 @@
+# Adds extra request/response examples on top of the ones defined in api.json.
+apiVersion: mocks.microcks.io/v1alpha1
+kind: APIExamples
+metadata:
+  name: Pastry API
+  version: 1.0.0
+operations:
+  'GET /pastry/{name}':
+    Croissant:
+      request:
+        parameters:
+          name: Croissant
+      response:
+        mediaType: application/json
+        code: 200
+        body:
+          name: Croissant
+          price: 1.8
+          status: available
