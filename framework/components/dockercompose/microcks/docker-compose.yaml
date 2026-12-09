@@ -1,0 +1,31 @@
+services:
+  microcks:
+    image: quay.io/microcks/microcks-uber:1.15.0
+    networks:
+      - backend
+    ports:
+      - "${MICROCKS_PORT:-8585}:8080"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/api/health"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+      start_period: 120s
+
+  microcks-provisioning:
+    restart: on-failure:3
+    environment:
+      MICROCKS_URL: http://microcks:8080
+      MICROCKS_API_SPEC_PATH: /api-specs
+    build:
+      context: .
+      dockerfile: Dockerfile.microcks_provisioning
+    depends_on:
+      microcks:
+        condition: service_healthy
+    networks:
+      - backend
+
+networks:
+  backend:
+    driver: bridge

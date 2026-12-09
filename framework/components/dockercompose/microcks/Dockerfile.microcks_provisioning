@@ -1,0 +1,26 @@
+FROM alpine:latest
+
+# Install dependencies
+RUN apk --no-cache add curl ca-certificates bash tar
+
+# Bake the microcks CLI into the image, so provisioning does not have to
+# download it from GitHub releases at runtime (flaky in CI).
+# Version should match an archive URL in: https://github.com/microcks/microcks-cli/releases
+ARG MICROCKS_VERSION=1.0.2
+ARG TARGETARCH
+RUN curl -fsSL -o microcks-cli.tar.gz \
+      "https://github.com/microcks/microcks-cli/releases/download/${MICROCKS_VERSION}/microcks-cli_${MICROCKS_VERSION}_linux_${TARGETARCH}.tar.gz" \
+  && tar -xf microcks-cli.tar.gz \
+  && chmod +x microcks \
+  && mv microcks /usr/local/bin/microcks \
+  && microcks version \
+  && rm microcks-cli.tar.gz
+
+# Copy over script for local bash execution
+COPY ./provision_microcks_resources.sh ./provision_microcks_resources.sh
+
+# Make script executable
+RUN chmod +x ./provision_microcks_resources.sh
+
+# Run script
+CMD ["bash", "./provision_microcks_resources.sh"]

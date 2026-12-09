@@ -1,0 +1,55 @@
+{
+  "openapi": "3.0.2",
+  "info": {
+    "title": "Pastry API",
+    "version": "1.0.0",
+    "description": "Dead simple example API mocked by Microcks"
+  },
+  "paths": {
+    "/pastry/{name}": {
+      "get": {
+        "operationId": "GetPastryByName",
+        "summary": "Get a pastry by its name",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "examples": {
+              "Eclair": { "value": "Eclair" }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Pastry with the given name",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Pastry" },
+                "examples": {
+                  "Eclair": {
+                    "value": { "name": "Eclair", "price": 2.5, "status": "available" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Pastry": {
+        "type": "object",
+        "required": ["name", "price", "status"],
+        "properties": {
+          "name": { "type": "string" },
+          "price": { "type": "number" },
+          "status": { "type": "string", "enum": ["available", "unknown"] }
+        }
+      }
+    }
+  }
+}
