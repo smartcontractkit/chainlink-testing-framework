@@ -1,0 +1,33 @@
+services:
+  localstack:
+    # NOTE: version must be pinned
+    image: localstack/localstack:4.14.0
+    ports:
+      - "${LOCALSTACK_PORT:-4566}:4566"
+      - "4510-4559:4510-4559"
+    environment:
+      DEBUG: 1
+      # Allows running multiple instances of localstack
+      MAIN_CONTAINER_NAME: ${COMPOSE_PROJECT_NAME}-localstack
+    volumes:
+      - ./deploy_localstack_templates.sh:/etc/localstack/init/ready.d/deploy-templates.sh:ro
+      - localstack-data:/var/lib/localstack
+      - /var/run/docker.sock:/var/run/docker.sock
+    networks:
+      - backend
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs localhost:4566/_localstack/init/ready | grep -q '\"completed\": true'"]
+      interval: 2s
+      retries: 60
+      start_period: 10s
+
+volumes:
+  localstack-data: {}
+
+networks:
+  backend:
+    driver: bridge
+
+secrets:
+  GIT_AUTH_TOKEN:
+    environment: GITHUB_TOKEN
