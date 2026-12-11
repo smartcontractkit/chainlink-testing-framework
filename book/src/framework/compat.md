@@ -167,7 +167,7 @@ When a new SemVer tag is pushed, the pipeline selects the last `--versions-back`
 | `--buildcmd` | `just cli` | Command to build the devenv CLI binary |
 | `--envcmd` | _(required)_ | Command to start the environment |
 | `--testcmd` | _(required)_ | Command to run the compatibility tests |
-| `--node-name-template` | `don-node%d` | Docker container name template for CL nodes. Use `--node-name-template custom-cl-node-%d` if your DON uses custom naming. |
+| `--node-name-template` | `don-node%d` | Docker container name template(s) for CL nodes. Repeat the flag or comma-separate the values to upgrade multiple DONs in one run (e.g. `--node-name-template workflow-node%d,capabilities-node%d`). Use `--node-name-template custom-cl-node-%d` if your DON uses custom naming. |
 | `--strip-image-suffix` | _(none)_ | Strip a prefix from refs before looking them up in the registry (e.g. `v` strips the leading `v` from `v2.34.0`) |
 | `--include-refs` | _(none)_ | Only include refs matching these patterns (e.g. `rc,beta`) |
 | `--exclude-refs` | _(none)_ | Exclude refs matching these patterns (e.g. `rc,beta`) |
