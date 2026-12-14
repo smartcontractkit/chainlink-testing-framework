@@ -1,0 +1,3 @@
+api.json:true
+api-examples.yaml:false
+api-metadata.yaml:false

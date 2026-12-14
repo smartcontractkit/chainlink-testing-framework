@@ -1,0 +1,20 @@
+# Overrides mock behaviour for the API defined in api.json.
+apiVersion: mocks.microcks.io/v1alpha1
+kind: APIMetadata
+metadata:
+  name: Pastry API
+  version: 1.0.0
+  labels:
+    domain: example
+operations:
+  'GET /pastry/{name}':
+    # Simulated response latency, in milliseconds
+    delay: 100
+    # Match requests on the {name} path param; return the "Eclair" example for unknown names
+    dispatcher: FALLBACK
+    dispatcherRules: |-
+      {
+        "dispatcher": "URI_PARTS",
+        "dispatcherRules": "name",
+        "fallback": "Eclair"
+      }
