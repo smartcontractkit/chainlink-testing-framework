@@ -1,9 +1,6 @@
 #!/bin/bash
 
 set -euo pipefail
-# shopt -s nullglob
-
-echo "!"
 
 for t in /etc/localstack/init/templates/*.y*ml; do
   echo "deploying $(basename "$t")"
