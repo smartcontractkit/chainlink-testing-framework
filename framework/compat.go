@@ -30,16 +30,16 @@ const (
 
 // UpgradeContext contains all the data needed for an upgrade test run
 type UpgradeContext struct {
-	ProductName      string
-	Refs             []string
-	DonNodes         int
-	UpgradeNodes     int
-	NodeNameTemplate string
-	Registry         string
-	Buildcmd         string
-	Envcmd           string
-	Testcmd          string
-	SkipPull         bool
+	ProductName       string
+	Refs              []string
+	DonNodes          int
+	UpgradeNodes      int
+	NodeNameTemplates []string
+	Registry          string
+	Buildcmd          string
+	Envcmd            string
+	Testcmd           string
+	SkipPull          bool
 }
 
 // UpgradeNRollingSummaryTemplate holds the data for rendering a rolling N upgrade summary
@@ -117,6 +117,15 @@ func RunInitialUpgradeSetup(ctx context.Context, u UpgradeContext) error {
 	return nil
 }
 
+func (u UpgradeContext) upgradeContainerIndex(ctx context.Context, image string, index int) error {
+	for _, nameTemplate := range u.NodeNameTemplates {
+		if err := UpgradeContainer(ctx, fmt.Sprintf(nameTemplate, index), image); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // prepareRefsForDON chunks all available refs to DONs
 func prepareRefsForDON(slice []string, donSize int) [][]string {
 	if donSize <= 0 || len(slice) == 0 {
@@ -182,7 +191,7 @@ func UpgradeNProductUniqueVersionsRolling(ctx context.Context, u UpgradeContext)
 						return fmt.Errorf("failed to pull image %s: %w", img, err)
 					}
 				}
-				return UpgradeContainer(ctx, fmt.Sprintf(u.NodeNameTemplate, i), img)
+				return u.upgradeContainerIndex(ctx, img, i)
 			})
 		}
 		if err := eg.Wait(); err != nil {
@@ -201,7 +210,7 @@ func UpgradeNProductUniqueVersionsRolling(ctx context.Context, u UpgradeContext)
 			}
 		}
 		for i := range u.DonNodes {
-			if err := UpgradeContainer(ctx, fmt.Sprintf(u.NodeNameTemplate, i), img); err != nil {
+			if err := u.upgradeContainerIndex(ctx, img, i); err != nil {
 				return err
 			}
 		}
@@ -247,7 +256,7 @@ func UpgradeNRolling(ctx context.Context, u UpgradeContext) error {
 			}
 		}
 		for i := range u.UpgradeNodes {
-			if err := UpgradeContainer(ctx, fmt.Sprintf(u.NodeNameTemplate, i), img); err != nil {
+			if err := u.upgradeContainerIndex(ctx, img, i); err != nil {
 				return err
 			}
 		}

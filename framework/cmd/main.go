@@ -337,10 +337,10 @@ Be aware that any TODO requires your attention before your run the final test!
 								Name:  "product",
 								Usage: "Find specific NOPs ref upgrade sequence by product. See RANE SOT default URL, maps to 'jq '.nodes[].jobs[].product' from data source",
 							},
-							&cli.StringFlag{
+							&cli.StringSliceFlag{
 								Name:  "node-name-template",
-								Usage: "CL node Docker container name template",
-								Value: "don-node%d",
+								Usage: "CL node Docker container name template(s), repeat or comma-separate to upgrade multiple DONs (e.g. workflow-node%d,capabilities-node%d)",
+								Value: cli.NewStringSlice("don-node%d"),
 							},
 							&cli.StringFlag{
 								Name:  "sot-url",
@@ -383,7 +383,7 @@ Be aware that any TODO requires your attention before your run the final test!
 							testcmd := c.String("testcmd")
 							upgradeNodes := c.Int("upgrade-nodes")
 							donNodes := c.Int("don_nodes")
-							nodeNameTemplate := c.String("node-name-template")
+							nodeNameTemplates := c.StringSlice("node-name-template")
 
 							product := c.String("product")
 							skipPull := c.Bool("skip-pull")
@@ -427,6 +427,8 @@ Be aware that any TODO requires your attention before your run the final test!
 								Int("TotalSemVerRefs", len(refs)).
 								Strs("SelectedRefs", refs).
 								Str("EarliestRefs", refs[0]).
+								Strs("NodeNameTemplates", nodeNameTemplates).
+								Int("UpgradeNodes", upgradeNodes).
 								Msg("Formed upgrade sequence")
 
 							// if no commands just show the tags and return
@@ -458,16 +460,16 @@ Be aware that any TODO requires your attention before your run the final test!
 							// Step 2: Perform upgrade testing with either upgrading through last N versions
 							// or by modelling versions from SOT data source, then upgrading to the latest version
 							upgradeContext := framework.UpgradeContext{
-								ProductName:      product,
-								Refs:             refs,
-								DonNodes:         donNodes,
-								UpgradeNodes:     upgradeNodes,
-								NodeNameTemplate: nodeNameTemplate,
-								Registry:         registry,
-								Buildcmd:         buildcmd,
-								Envcmd:           envcmd,
-								Testcmd:          testcmd,
-								SkipPull:         skipPull,
+								ProductName:       product,
+								Refs:              refs,
+								DonNodes:          donNodes,
+								UpgradeNodes:      upgradeNodes,
+								NodeNameTemplates: nodeNameTemplates,
+								Registry:          registry,
+								Buildcmd:          buildcmd,
+								Envcmd:            envcmd,
+								Testcmd:           testcmd,
+								SkipPull:          skipPull,
 							}
 
 							if product != "" {
