@@ -1,22 +1,26 @@
 services:
   localstack:
+    container_name: ${COMPOSE_PROJECT_NAME}-localstack
     # NOTE: version must be pinned
     image: localstack/localstack:4.14.0
     ports:
       - "${LOCALSTACK_PORT:-4566}:4566"
-      - "4510-4559:4510-4559"
+      - "${LOCALSTACK_EXTERNAL_PORTS_START:-4510}-${LOCALSTACK_EXTERNAL_PORTS_END:-4559}:${LOCALSTACK_EXTERNAL_PORTS_START:-4510}-${LOCALSTACK_EXTERNAL_PORTS_END:-4559}"
     environment:
       DEBUG: 1
       # Allows running multiple instances of localstack
       MAIN_CONTAINER_NAME: ${COMPOSE_PROJECT_NAME}-localstack
+      EXTERNAL_SERVICE_PORTS_START: ${LOCALSTACK_EXTERNAL_PORTS_START:-4510}
+      EXTERNAL_SERVICE_PORTS_END: ${LOCALSTACK_EXTERNAL_PORTS_END:-4559}
     volumes:
       - ./deploy_localstack_templates.sh:/etc/localstack/init/ready.d/deploy-templates.sh:ro
       - localstack-data:/var/lib/localstack
       - /var/run/docker.sock:/var/run/docker.sock
+      - ./healthcheck.py:/etc/localstack/healthcheck.py:ro
     networks:
       - backend
     healthcheck:
-      test: ["CMD-SHELL", "curl -fs localhost:4566/_localstack/init/ready | grep -q '\"completed\": true'"]
+      test: ["CMD", "python3", "/etc/localstack/healthcheck.py"]
       interval: 2s
       retries: 60
       start_period: 10s
@@ -27,7 +31,3 @@ volumes:
 networks:
   backend:
     driver: bridge
-
-secrets:
-  GIT_AUTH_TOKEN:
-    environment: GITHUB_TOKEN
