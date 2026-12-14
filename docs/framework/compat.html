@@ -365,7 +365,7 @@ gh secret set JD_IMAGE       # paste the JD image reference
 <tr><td><code>--buildcmd</code></td><td><code>just cli</code></td><td>Command to build the devenv CLI binary</td></tr>
 <tr><td><code>--envcmd</code></td><td><em>(required)</em></td><td>Command to start the environment</td></tr>
 <tr><td><code>--testcmd</code></td><td><em>(required)</em></td><td>Command to run the compatibility tests</td></tr>
-<tr><td><code>--node-name-template</code></td><td><code>don-node%d</code></td><td>Docker container name template for CL nodes. Use <code>--node-name-template custom-cl-node-%d</code> if your DON uses custom naming.</td></tr>
+<tr><td><code>--node-name-template</code></td><td><code>don-node%d</code></td><td>Docker container name template(s) for CL nodes. Repeat the flag or comma-separate the values to upgrade multiple DONs in one run (e.g. <code>--node-name-template workflow-node%d,capabilities-node%d</code>). Use <code>--node-name-template custom-cl-node-%d</code> if your DON uses custom naming.</td></tr>
 <tr><td><code>--strip-image-suffix</code></td><td><em>(none)</em></td><td>Strip a prefix from refs before looking them up in the registry (e.g. <code>v</code> strips the leading <code>v</code> from <code>v2.34.0</code>)</td></tr>
 <tr><td><code>--include-refs</code></td><td><em>(none)</em></td><td>Only include refs matching these patterns (e.g. <code>rc,beta</code>)</td></tr>
 <tr><td><code>--exclude-refs</code></td><td><em>(none)</em></td><td>Exclude refs matching these patterns (e.g. <code>rc,beta</code>)</td></tr>
