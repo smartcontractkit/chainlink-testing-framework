@@ -44,4 +44,4 @@ include:
 
 * [APIMetadata](https://microcks.io/documentation/references/metadata/) yaml files can be used to define response behaviour, for more complex request matching. For example - microcks, by default, matches HTTP requests based on its path params. The metadata allows overriding this behaviour to match on body contents, or dynamically using a script dispatcher. Example: [examples/api-metadata.yaml](./examples/api-metadata.yaml)
 
-* `artifacts.txt` - mandatory file, to define file names to import into microcks. Each entry is separated by a newline, and is in format `<filename>:<boolean>`. The boolean defines whether this is an API definiton (`true`), versus API metadata/examples (`false`). Example: [examples/artifacts.txt](./examples/api-metadata.yaml)
+* `artifacts.txt` - mandatory file, to define file names to import into microcks. Each entry is separated by a newline, and is in format `<filename>:<boolean>`. The boolean defines whether this is an API definiton (`true`), versus API metadata/examples (`false`). Example: [examples/artifacts.txt](./examples/artifacts.txt)

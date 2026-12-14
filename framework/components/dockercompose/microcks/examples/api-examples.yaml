@@ -12,7 +12,7 @@ operations:
           name: Croissant
       response:
         mediaType: application/json
-        code: 200
+        status: "200"
         body:
           name: Croissant
           price: 1.8

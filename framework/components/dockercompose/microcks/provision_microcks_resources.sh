@@ -11,6 +11,8 @@ MANIFEST="${MICROCKS_ARTIFACTS_FILE:-${SPEC_DIR}/artifacts.txt}"
 microcks login ${MICROCKS_URL}
 
 grep -vE '^[[:space:]]*(#|$)' "$MANIFEST" | while IFS= read -r entry; do
+  # Skip CRLF
+  entry=${entry%$'\r'}
   echo "importing ${entry}"
   microcks import "${SPEC_DIR}/${entry}"
 done
