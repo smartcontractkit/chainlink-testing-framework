@@ -13,7 +13,7 @@ import (
 
 // Canton Defaults
 const (
-	SpliceVersion = "0.10.3"
+	SpliceVersion = "0.11.0"
 	Image         = "ghcr.io/digital-asset/decentralized-canton-sync/docker/canton"
 )
 
@@ -109,8 +109,13 @@ canton {
 
 _participant {
   init {
-    generate-topology-transactions-and-keys = false
-    identity.type = manual
+    # As in production, Canton initializes the participant itself. Each
+    # participant below sets 'init.identity.identifier.name' to the identifier
+    # its Splice app expects (canton-identifier-config.participant).
+    # Splice >= 0.11.0 no longer initializes participant identities itself.
+    generate-topology-transactions-and-keys = true
+    identity.type = auto
+    identity.identifier.type = explicit
   }
 
   monitoring.grpc-health-server {
@@ -219,14 +224,27 @@ canton.sequencers.sequencer {
 
   sequencer {
     config {
+      # Must share the sequencer schema: the BFT driver migrations create
+      # unqualified auxiliary schemas (e.g. "debug") that would collide with
+      # the ones created by the main sequencer storage in the same database.
       storage = ${_storage} {
         config.properties {
           databaseName = "sequencer"
-          currentSchema = "sequencer_driver"
+          currentSchema = "sequencer"
         }
       }
+      initial-network {
+        server-endpoint {
+          address = "0.0.0.0"
+          port = 5010
+          external-address = canton
+          external-port = 5010
+          external-tls-config.enabled = false
+        }
+        peer-endpoints = []
+      }
     }
-    type = reference
+    type = BFT
   }
 }
 
@@ -261,6 +279,7 @@ canton.mediators.mediator {
 
 # SV
 canton.participants.sv = ${_participant} {
+  init.identity.identifier.name = "sv"
   storage.config.properties.databaseName = participant-sv
   monitoring {
     http-health-server.port = ${CANTON_PARTICIPANT_HTTP_HEALTHCHECK_PORT_PREFIX}00
@@ -288,6 +307,7 @@ canton.participants.sv = ${_participant} {
 		config += fmt.Sprintf(`
 # Participant %02[1]d
 canton.participants.participant%[1]d = ${_participant} {
+  init.identity.identifier.name = "participant"
   storage.config.properties.databaseName = participant-%[1]d
   monitoring {
     http-health-server.port = ${CANTON_PARTICIPANT_HTTP_HEALTHCHECK_PORT_PREFIX}%02[1]d

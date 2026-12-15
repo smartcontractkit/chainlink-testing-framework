@@ -184,12 +184,6 @@ canton {
         address = ${CANTON_CONTAINER_NAME}
         port = 5007
       }
-      comet-bft-config = {
-        enabled = false
-        enabled = ${?SPLICE_APP_SV_COMETBFT_ENABLED}
-        connection-uri = ""
-        connection-uri = ${?SPLICE_APP_SV_COMETBFT_CONNECTION_URI}
-      }
     }
 
     storage = ${_storage} {
