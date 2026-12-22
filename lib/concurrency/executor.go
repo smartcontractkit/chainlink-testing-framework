@@ -78,6 +78,9 @@ func (e *ConcurrentExecutor[ResultType, ResultChannelType, TaskType]) GetErrors(
 // ExecuteSimple executes a task that doesn't require a payload. It is executed repeatTimes times with given concurrency. The simpleProcessorFn is the function that processes the task.
 // Executor will attempt to distribute the tasks evenly among the executors.
 func (e *ConcurrentExecutor[ResultType, ResultChannelType, TaskType]) ExecuteSimple(concurrency int, repeatTimes int, simpleProcessorFn SimpleTaskProcessorFn[ResultChannelType]) ([]ResultType, error) {
+	if repeatTimes <= 0 {
+		return []ResultType{}, nil
+	}
 	dummy := make([]TaskType, repeatTimes)
 	for i := 0; i < repeatTimes; i++ {
 		dummy[i] = *new(TaskType)
