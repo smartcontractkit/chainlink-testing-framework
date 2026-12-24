@@ -106,7 +106,7 @@ func (pe *PrometheusQueryExecutor) Execute(ctx context.Context) error {
 			Str("Query", query).
 			Msg("Executing Prometheus query")
 
-		result, warnings, queryErr := pe.client.Query(ctx, query, pe.EndTime)
+		result, warnings, _, queryErr := pe.client.Query(ctx, query, pe.EndTime)
 		if queryErr != nil {
 			return errors.Wrapf(queryErr, "failed to query Prometheus for %s", name)
 		}
