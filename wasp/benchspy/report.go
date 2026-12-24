@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/olekukonko/tablewriter"
+	"github.com/olekukonko/tablewriter/tw"
 	"github.com/pkg/errors"
 	"github.com/prometheus/common/model"
 	"golang.org/x/sync/errgroup"
@@ -311,18 +312,17 @@ func PrintStandardDirectMetrics(currentReport, previousReport *StandardReport) {
 
 	for _, genCfg := range currentReport.GeneratorConfigs {
 		generatorName := genCfg.GenName
-		table := tablewriter.NewWriter(os.Stderr)
-		table.SetHeader([]string{"Metric", previousReport.CommitOrTag, currentReport.CommitOrTag, "Diff %"})
+		table := tablewriter.NewTable(os.Stderr,
+			tablewriter.WithHeader([]string{"Metric", previousReport.CommitOrTag, currentReport.CommitOrTag, "Diff %"}),
+			tablewriter.WithAlignment(tw.Alignment{tw.AlignLeft}),
+			tablewriter.WithRendition(tw.Rendition{Settings: tw.Settings{Separators: tw.Separators{BetweenRows: tw.On}}}),
+		)
 
 		for _, metricName := range StandardLoadMetrics {
 			metricString := string(metricName)
 			diff := calculateDiffPercentage(currentResults[generatorName][metricString], previousResults[generatorName][metricString])
 			table.Append([]string{metricString, fmt.Sprintf("%.4f", previousResults[genCfg.GenName][metricString]), fmt.Sprintf("%.4f", currentResults[genCfg.GenName][metricString]), fmt.Sprintf("%.4f", diff)})
 		}
-
-		table.SetBorder(true)
-		table.SetRowLine(true)
-		table.SetAlignment(tablewriter.ALIGN_LEFT)
 
 		title := "Generator: " + generatorName
 		fmt.Println(title)

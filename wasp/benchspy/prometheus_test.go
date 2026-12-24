@@ -359,95 +359,24 @@ func (m *mockQueryExecutor) Results() map[string]interface{} {
 
 // Mock Prometheus client for testing
 type mockPrometheusClient struct {
+	v1.API // unimplemented methods panic if called; tests only use Query
 	// Add test control fields
 	queryFn func(ctx context.Context, query string, ts time.Time, opts ...v1.Option) (model.Value, v1.Warnings, error)
 }
 
 // Default query implementation
-func (m *mockPrometheusClient) Query(ctx context.Context, query string, ts time.Time, opts ...v1.Option) (model.Value, v1.Warnings, error) {
+func (m *mockPrometheusClient) Query(ctx context.Context, query string, ts time.Time, opts ...v1.Option) (model.Value, v1.Warnings, v1.Infos, error) {
 	if m.queryFn != nil {
-		return m.queryFn(ctx, query, ts, opts...)
+		val, warns, err := m.queryFn(ctx, query, ts, opts...)
+		return val, warns, nil, err
 	}
-	return &model.Vector{}, v1.Warnings{}, nil
+	return &model.Vector{}, v1.Warnings{}, nil, nil
 }
 
-// Minimal implementations for remaining interface methods
-func (m *mockPrometheusClient) Alerts(ctx context.Context) (v1.AlertsResult, error) {
-	return v1.AlertsResult{}, nil
+func (m *mockPrometheusClient) FormatQuery(ctx context.Context, query string) (string, error) {
+	return query, nil
 }
 
-func (m *mockPrometheusClient) AlertManagers(ctx context.Context) (v1.AlertManagersResult, error) {
-	return v1.AlertManagersResult{}, nil
-}
-
-func (m *mockPrometheusClient) CleanTombstones(ctx context.Context) error {
-	return nil
-}
-
-func (m *mockPrometheusClient) Config(ctx context.Context) (v1.ConfigResult, error) {
-	return v1.ConfigResult{}, nil
-}
-
-func (m *mockPrometheusClient) DeleteSeries(ctx context.Context, matches []string, startTime, endTime time.Time) error {
-	return nil
-}
-
-func (m *mockPrometheusClient) Flags(ctx context.Context) (v1.FlagsResult, error) {
-	return v1.FlagsResult{}, nil
-}
-
-func (m *mockPrometheusClient) LabelNames(ctx context.Context, matches []string, startTime, endTime time.Time, opts ...v1.Option) ([]string, v1.Warnings, error) {
-	return []string{}, v1.Warnings{}, nil
-}
-
-func (m *mockPrometheusClient) LabelValues(ctx context.Context, label string, matches []string, startTime, endTime time.Time, opts ...v1.Option) (model.LabelValues, v1.Warnings, error) {
-	return model.LabelValues{}, v1.Warnings{}, nil
-}
-
-func (m *mockPrometheusClient) QueryRange(ctx context.Context, query string, r v1.Range, opts ...v1.Option) (model.Value, v1.Warnings, error) {
-	return &model.Vector{}, v1.Warnings{}, nil
-}
-
-func (m *mockPrometheusClient) QueryExemplars(ctx context.Context, query string, startTime, endTime time.Time) ([]v1.ExemplarQueryResult, error) {
-	return []v1.ExemplarQueryResult{}, nil
-}
-
-func (m *mockPrometheusClient) Buildinfo(ctx context.Context) (v1.BuildinfoResult, error) {
-	return v1.BuildinfoResult{}, nil
-}
-
-func (m *mockPrometheusClient) Runtimeinfo(ctx context.Context) (v1.RuntimeinfoResult, error) {
-	return v1.RuntimeinfoResult{}, nil
-}
-
-func (m *mockPrometheusClient) Series(ctx context.Context, matches []string, startTime, endTime time.Time, opts ...v1.Option) ([]model.LabelSet, v1.Warnings, error) {
-	return []model.LabelSet{}, v1.Warnings{}, nil
-}
-
-func (m *mockPrometheusClient) Snapshot(ctx context.Context, skipHead bool) (v1.SnapshotResult, error) {
-	return v1.SnapshotResult{}, nil
-}
-
-func (m *mockPrometheusClient) Rules(ctx context.Context) (v1.RulesResult, error) {
-	return v1.RulesResult{}, nil
-}
-
-func (m *mockPrometheusClient) Targets(ctx context.Context) (v1.TargetsResult, error) {
-	return v1.TargetsResult{}, nil
-}
-
-func (m *mockPrometheusClient) TargetsMetadata(ctx context.Context, matchTarget, metric, limit string) ([]v1.MetricMetadata, error) {
-	return []v1.MetricMetadata{}, nil
-}
-
-func (m *mockPrometheusClient) Metadata(ctx context.Context, metric, limit string) (map[string][]v1.Metadata, error) {
-	return map[string][]v1.Metadata{}, nil
-}
-
-func (m *mockPrometheusClient) TSDB(ctx context.Context, opts ...v1.Option) (v1.TSDBResult, error) {
-	return v1.TSDBResult{}, nil
-}
-
-func (m *mockPrometheusClient) WalReplay(ctx context.Context) (v1.WalReplayStatus, error) {
-	return v1.WalReplayStatus{}, nil
+func (m *mockPrometheusClient) QueryRange(ctx context.Context, query string, r v1.Range, opts ...v1.Option) (model.Value, v1.Warnings, v1.Infos, error) {
+	return &model.Vector{}, v1.Warnings{}, nil, nil
 }
