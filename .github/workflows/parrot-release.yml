@@ -19,14 +19,14 @@ jobs:
         with:
           fetch-depth: 0
       - name: Configure AWS Credentials
-        uses: aws-actions/configure-aws-credentials@e3dd6a429d7300a6a4c196c26e071d42e0343502 # v4.0.2
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
         with:
           aws-region: ${{ secrets.AWS_REGION }}
           role-to-assume: ${{ secrets.AWS_OIDC_PUBLISH_ECR_ROLE_ARN }}
           role-duration-seconds: 1800
           mask-aws-account-id: true
       - name: Login to Amazon ECR
-        uses: aws-actions/amazon-ecr-login@062b18b96a7aff071d4dc91bc00c4c1a7945b076 # v2.0.1
+        uses: aws-actions/amazon-ecr-login@4e2d8e39d7a39068ab482ed3757ebcfbe06f5e47 # v2.2.1
         with:
           mask-password: 'true'
         env:
@@ -37,9 +37,9 @@ jobs:
           username: kalverra
           password: ${{ secrets.KALVERRA_DOCKER_PASSWORD }}
       - name: Set up Go
-        uses: actions/setup-go@v5
+        uses: actions/setup-go@v7
         with:
-          go-version: '1.24.0'
+          go-version-file: parrot/go.mod
           cache-dependency-path: ./parrot/go.mod
       - name: Goreleaser Release
         uses: goreleaser/goreleaser-action@v6
