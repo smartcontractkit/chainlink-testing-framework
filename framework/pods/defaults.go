@@ -2,6 +2,7 @@ package pods
 
 import (
 	"sort"
+	"strconv"
 
 	v1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/api/resource"
@@ -14,7 +15,7 @@ func TCPReadyProbe(port int) *v1.Probe {
 	return &v1.Probe{
 		ProbeHandler: v1.ProbeHandler{
 			TCPSocket: &v1.TCPSocketAction{
-				Port: intstr.FromInt(port),
+				Port: intstr.Parse(strconv.Itoa(port)),
 			},
 		},
 		InitialDelaySeconds: 5,
