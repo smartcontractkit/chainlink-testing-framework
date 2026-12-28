@@ -398,7 +398,7 @@ func (n *App) generate() error {
 			servicePorts = append(servicePorts, corev1.ServicePort{
 				Name:       fmt.Sprintf("port-%d", i),
 				Port:       int32(port),
-				TargetPort: intstr.FromInt(int(targetPort)),
+				TargetPort: intstr.Parse(strconv.Itoa(int(targetPort))),
 			})
 		}
 

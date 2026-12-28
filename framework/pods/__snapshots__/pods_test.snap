@@ -3,7 +3,6 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  creationTimestamp: null
   name: test-pod-1-deployment
   namespace: test-single-pod
 spec:
@@ -15,7 +14,6 @@ spec:
   strategy: {}
   template:
     metadata:
-      creationTimestamp: null
       labels:
         app: test-pod-1
         generated-by: ctfv2
@@ -39,7 +37,6 @@ status: {}
 apiVersion: v1
 kind: Service
 metadata:
-  creationTimestamp: null
   name: test-pod-1-svc
   namespace: test-single-pod
 spec:
@@ -60,7 +57,6 @@ status:
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  creationTimestamp: null
   name: test-pod-1-deployment
   namespace: test-multiple-pods
 spec:
@@ -72,7 +68,6 @@ spec:
   strategy: {}
   template:
     metadata:
-      creationTimestamp: null
       labels:
         app: test-pod-1
         generated-by: ctfv2
@@ -96,7 +91,6 @@ status: {}
 apiVersion: v1
 kind: Service
 metadata:
-  creationTimestamp: null
   name: test-pod-1-svc
   namespace: test-multiple-pods
 spec:
@@ -114,7 +108,6 @@ status:
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  creationTimestamp: null
   name: test-pod-2-deployment
   namespace: test-multiple-pods
 spec:
@@ -126,7 +119,6 @@ spec:
   strategy: {}
   template:
     metadata:
-      creationTimestamp: null
       labels:
         app: test-pod-2
         generated-by: ctfv2
@@ -150,7 +142,6 @@ status: {}
 apiVersion: v1
 kind: Service
 metadata:
-  creationTimestamp: null
   name: test-pod-2-svc
   namespace: test-multiple-pods
 spec:
@@ -171,7 +162,6 @@ status:
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  creationTimestamp: null
   name: test-pod-1-deployment
   namespace: test-custom-resources
 spec:
@@ -183,7 +173,6 @@ spec:
   strategy: {}
   template:
     metadata:
-      creationTimestamp: null
       labels:
         app: test-pod-1
         generated-by: ctfv2
@@ -207,7 +196,6 @@ status: {}
 apiVersion: v1
 kind: Service
 metadata:
-  creationTimestamp: null
   name: test-pod-1-svc
   namespace: test-custom-resources
 spec:
@@ -231,14 +219,12 @@ data:
   config2.toml: test
 kind: ConfigMap
 metadata:
-  creationTimestamp: null
   name: test-pod-1-configmap
   namespace: test-configmaps
 /-/-/-/
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  creationTimestamp: null
   name: test-pod-1-deployment
   namespace: test-configmaps
 spec:
@@ -250,7 +236,6 @@ spec:
   strategy: {}
   template:
     metadata:
-      creationTimestamp: null
       labels:
         app: test-pod-1
         generated-by: ctfv2
@@ -294,7 +279,6 @@ status: {}
 apiVersion: v1
 kind: Service
 metadata:
-  creationTimestamp: null
   name: test-pod-1-svc
   namespace: test-configmaps
 spec:
@@ -315,7 +299,6 @@ status:
 apiVersion: v1
 kind: Secret
 metadata:
-  creationTimestamp: null
   name: test-pod-1-secret
   namespace: test-secrets
 stringData:
@@ -325,7 +308,6 @@ stringData:
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  creationTimestamp: null
   name: test-pod-1-deployment
   namespace: test-secrets
 spec:
@@ -337,7 +319,6 @@ spec:
   strategy: {}
   template:
     metadata:
-      creationTimestamp: null
       labels:
         app: test-pod-1
         generated-by: ctfv2
@@ -381,7 +362,6 @@ status: {}
 apiVersion: v1
 kind: Service
 metadata:
-  creationTimestamp: null
   name: test-pod-1-svc
   namespace: test-secrets
 spec:
@@ -402,7 +382,6 @@ status:
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  creationTimestamp: null
   name: test-pod-1-deployment
   namespace: test-instances
 spec:
@@ -414,7 +393,6 @@ spec:
   strategy: {}
   template:
     metadata:
-      creationTimestamp: null
       labels:
         app: test-pod-1
         generated-by: ctfv2
@@ -438,7 +416,6 @@ status: {}
 apiVersion: v1
 kind: Service
 metadata:
-  creationTimestamp: null
   name: test-pod-1-svc
   namespace: test-instances
 spec:
@@ -555,7 +532,6 @@ spec:
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  creationTimestamp: null
   name: test-pod-1-deployment
   namespace: test-services
 spec:
@@ -567,7 +543,6 @@ spec:
   strategy: {}
   template:
     metadata:
-      creationTimestamp: null
       labels:
         app: test-pod-1
         generated-by: ctfv2
@@ -591,7 +566,6 @@ status: {}
 apiVersion: v1
 kind: Service
 metadata:
-  creationTimestamp: null
   name: test-pod-1-svc
   namespace: test-services
 spec:
@@ -612,7 +586,6 @@ status:
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  creationTimestamp: null
   name: anvil-deployment
   namespace: test-command
 spec:
@@ -627,7 +600,6 @@ spec:
     metadata:
       annotations:
         custom-annotation: custom
-      creationTimestamp: null
       labels:
         app: anvil
         chain.link/component: cl
@@ -656,7 +628,6 @@ status: {}
 apiVersion: v1
 kind: Service
 metadata:
-  creationTimestamp: null
   name: anvil-svc
   namespace: test-command
 spec:

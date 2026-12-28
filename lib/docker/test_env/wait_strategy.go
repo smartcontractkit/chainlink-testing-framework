@@ -70,7 +70,6 @@ func (w *HTTPStrategy) WaitUntilReady(ctx context.Context, target tcwait.Strateg
 		DialContext: (&net.Dialer{
 			Timeout:   time.Second,
 			KeepAlive: 30 * time.Second,
-			DualStack: true,
 		}).DialContext,
 		ForceAttemptHTTP2:     true,
 		MaxIdleConns:          100,
